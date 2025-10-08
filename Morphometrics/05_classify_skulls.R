@@ -33,34 +33,34 @@ rf.pop <- sapply(pop.imdo, function(x) {
   list(df = df, rf = rf)
 }, simplify = FALSE)
 
-rf.pacific <- sapply(pacific.imdo, function(x) {
-  df <- x$opt.mat
-  df$pttl <- factor(adult[rownames(df), "pttl"])
-  rf <- rfPermute(
-    pttl ~ .,   
-    data = df,
-    ntree = 50000,
-    proximity = TRUE,
-    sampsize = balancedSampsize(df$pttl),
-    nrep = 1,
-    num.cores = 8
-  )
-  list(df = df, rf = rf)
-}, simplify = FALSE)
-
-rf.atlantic <- sapply(atlantic.imdo, function(x) {
-  df <- x$opt.mat
-  df$pttl <- factor(adult[rownames(df), "pttl"])
-  rf <- rfPermute(
-    pttl ~ .,   
-    data = df,
-    ntree = 50000,
-    proximity = TRUE,
-    sampsize = balancedSampsize(df$pttl),
-    nrep = 1,
-    num.cores = 8
-  )
-  list(df = df, rf = rf)
-}, simplify = FALSE)
+# rf.pacific <- sapply(pacific.imdo, function(x) {
+#   df <- x$opt.mat
+#   df$pttl <- factor(adult[rownames(df), "pttl"])
+#   rf <- rfPermute(
+#     pttl ~ .,   
+#     data = df,
+#     ntree = 50000,
+#     proximity = TRUE,
+#     sampsize = balancedSampsize(df$pttl),
+#     nrep = 1,
+#     num.cores = 8
+#   )
+#   list(df = df, rf = rf)
+# }, simplify = FALSE)
+# 
+# rf.atlantic <- sapply(atlantic.imdo, function(x) {
+#   df <- x$opt.mat
+#   df$pttl <- factor(adult[rownames(df), "pttl"])
+#   rf <- rfPermute(
+#     pttl ~ .,   
+#     data = df,
+#     ntree = 50000,
+#     proximity = TRUE,
+#     sampsize = balancedSampsize(df$pttl),
+#     nrep = 1,
+#     num.cores = 8
+#   )
+#   list(df = df, rf = rf)
+# }, simplify = FALSE)
 
 save.image("../Results/morph_random_forest.rdata")
