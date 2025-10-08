@@ -1,12 +1,10 @@
 rm(list = ls())
-library(densityClust)
 library(swfscMisc)
-source("load_data.R")
-#source("imdo.R")
+source("01_load_data.R")
 
-adult <- adult %>% 
-  filter(pttl %in% c("WATL", "EATL", "MEDI", "WPAC", "EPAC")) %>% 
-  mutate(sex = factor(sex)) %>% 
+adult <- adult |> 
+  filter(pttl %in% c("WATL", "EATL", "MEDI", "WPAC", "EPAC")) |> 
+  mutate(sex = factor(sex)) |> 
   droplevels()
 
 measurementGroups <- function(df, vars) {
@@ -30,25 +28,25 @@ measurementGroups <- function(df, vars) {
 
 meas.grps <- measurementGroups(adult, cran.meas)
 
-meas.grps$missing.mat %>% 
-  as.data.frame() %>% 
-  rownames_to_column("measure.group") %>% 
-  mutate(measure.group = as.numeric(measure.group)) %>% 
-  pivot_longer(-measure.group, names_to = "measure", values_to = "not.missing") %>% 
+meas.grps$missing.mat |> 
+  as.data.frame() |> 
+  rownames_to_column("measure.group") |> 
+  mutate(measure.group = as.numeric(measure.group)) |> 
+  pivot_longer(-measure.group, names_to = "measure", values_to = "not.missing") |> 
   left_join(
-    meas.grps$df %>% 
-      group_by(measure.group) %>% 
+    meas.grps$df |> 
+      group_by(measure.group) |> 
       summarize(n = n(), .groups = "drop"),
     by = "measure.group"
-  ) %>% 
+  ) |> 
   mutate(
     total.n = n * not.missing,
     measure.group = factor(measure.group),
     measure = factor(measure, levels = cran.meas)
-  ) %>% 
-  arrange(measure, measure.group) %>% 
-  group_by(measure) %>% 
-  mutate(cum.total = cumsum(total.n)) %>% 
+  ) |> 
+  arrange(measure, measure.group) |> 
+  group_by(measure) |> 
+  mutate(cum.total = cumsum(total.n)) |> 
   ggplot(aes(measure, measure.group, fill = cum.total)) +
   geom_tile() +
   scale_fill_viridis_c(option = "A") + 
@@ -57,24 +55,24 @@ meas.grps$missing.mat %>%
 missing.smry <- table(
   measure.group = meas.grps$df$measure.group, 
   pttl = adult$pttl
-) %>% 
-  as.data.frame() %>% 
-  group_by(pttl) %>% 
+) |> 
+  as.data.frame() |> 
+  group_by(pttl) |> 
   mutate(
     cum.num.measured = sum(Freq) - cumsum(Freq),
     cum.pct.measured = 1 - (cumsum(Freq) / sum(Freq)),
     measure.group = factor(measure.group, levels = rev(levels(measure.group))),
-  ) %>% 
+  ) |> 
   ungroup() 
 
-missing.smry %>% 
+missing.smry |> 
   ggplot() +
   geom_tile(aes(pttl, measure.group, fill = cum.pct.measured)) +
   geom_point(
     aes(pttl, measure.group), 
     color = "white", 
-    data = missing.smry %>% 
-      group_by(pttl) %>% 
+    data = missing.smry |> 
+      group_by(pttl) |> 
       summarize(
         measure.group = measure.group[which.min(cum.pct.measured >= 0.75)], 
         .groups = "drop"
@@ -105,17 +103,17 @@ sex.imdo <- imdoFunc(adult, cran.vars, "pttl", "sex")
 pop.imdo <- imdoFunc(adult, cran.vars, "sex", "pttl")
 
 pacific.imdo <- imdoFunc(
-  adult %>% 
-    filter(pttl %in% c("EPAC", "WPAC")) %>% 
+  adult |> 
+    filter(pttl %in% c("EPAC", "WPAC")) |> 
     droplevels(),
   cran.vars, "sex", "pttl"
 )
 
 atlantic.imdo <- imdoFunc(
-  adult %>% 
-    filter(pttl %in% c("WATL", "EATL", "MEDI")) %>% 
+  adult |> 
+    filter(pttl %in% c("WATL", "EATL", "MEDI")) |> 
     droplevels(),
   cran.vars, "sex", "pttl"
 )
 
-save.image("missing data ws.rdata")
+save.image("../Results/morph_missing_data.rdata")

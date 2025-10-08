@@ -1,8 +1,7 @@
 rm(list = ls())
 library(tidyverse)
 library(rfPermute)
-
-load("missing data ws.rdata")
+load("../Results/morph_missing_data.rdata")
 
 rf.sex <- sapply(sex.imdo, function(x) {
   df <- x$opt.mat
@@ -64,4 +63,4 @@ rf.atlantic <- sapply(atlantic.imdo, function(x) {
   list(df = df, rf = rf)
 }, simplify = FALSE)
 
-save.image("rf results.rdata")
+save.image("../Results/morph_random_forest.rdata")

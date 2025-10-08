@@ -1,0 +1,132 @@
+---
+title: "Morphometric summaries"
+output: 
+  html_document:
+    toc: true
+    toc_float: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = FALSE,
+  fig.align = "left",
+  warning = FALSE,
+  prompt = FALSE,
+  comment = ''
+)
+
+rm(list = ls())
+library(tidyverse)
+library(pander)
+source("load_data.R")
+```
+
+```{r}
+smryTable <- function(df, morphs, ..., digits = 0) {
+  library(tidyverse)
+  group_vars <- enquos(...)
+  
+  total.n <- df |>
+    group_by(!!!group_vars) |>
+    summarize(n = n(), .groups = "drop") |>
+    ungroup()
+  
+  smry <- df |>
+    select(!!!group_vars, all_of(morphs)) |>
+    pivot_longer(all_of(morphs), names_to = "variable", values_to = "value") |>
+    group_by(!!!group_vars, variable) |>
+    summarize(
+      n.x = sum(!is.na(value)),
+      mean.x = round(mean(value, na.rm = TRUE), digits),
+      sd.x = round(sd(value, na.rm = TRUE), digits),
+      median.x = round(median(value, na.rm = TRUE), digits),
+      min.x = round(min(value, na.rm = TRUE), digits),
+      max.x = round(max(value, na.rm = TRUE), digits),
+      .groups = "drop"
+    ) |>
+    mutate(
+      smry = paste0(
+        n.x, "\\\n",
+        mean.x, " (", sd.x, ")\\\n",
+        median.x, " (", min.x, " - ", max.x, ")"
+      )
+    ) |>
+    select(!!!group_vars, variable, smry) |>
+    spread(variable, smry) |>
+    select(!!!group_vars, all_of(morphs))
+  
+  left_join(total.n, smry, by = sapply(group_vars, rlang::as_name))
+}
+```
+
+
+## Number of specimens measured
+
+Number of skulls: `r nrow(osto)`  
+Number of adult skulls: `r nrow(adult)`  
+
+```{r}
+osto |> 
+  group_by(chia) |> 
+  summarize(Total = n(), .groups = "drop") |>   
+  pander(split.tables = Inf, keep.line.breaks = TRUE)
+```
+
+## Number of adult specimens by population and sex
+```{r}
+adult |> 
+  group_by(pttl) |> 
+  summarize(
+    Total = n(),
+    F = sum(sex == "F", na.rm = TRUE), 
+    M = sum(sex == "M", na.rm = TRUE),
+    U = sum(is.na(sex)),
+    .groups = "drop"
+  ) |>  
+  pander(split.tables = Inf, keep.line.breaks = TRUE)
+```
+
+## Number of adult measurements by population
+```{r}
+adult |> 
+  summarize(
+    across(
+      c(cran.meas, tooth.counts, post.cran.meas, post.cran.counts), 
+      .fns = function(x) sum(!is.na(x))
+    )
+  ) |>   
+  pivot_longer(everything(), names_to = "metric", values_to = "Total") |> 
+  left_join(
+    adult |> 
+      group_by(pttl) |> 
+      summarize(
+        across(
+          c(cran.meas, tooth.counts, post.cran.meas, post.cran.counts), 
+          .fns = function(x) sum(!is.na(x))
+        ),
+        .groups = "drop"
+      ) |>   
+      pivot_longer(-pttl, names_to = "metric", values_to = "num.skulls") |> 
+      pivot_wider(names_from = "pttl", values_from = "num.skulls"),
+    by = "metric"
+  ) |> 
+  pander(split.tables = Inf, keep.line.breaks = TRUE)
+```
+
+## Adult specimen measurement summary by population and sex
+```{r}
+bind_rows(
+  smryTable(adult, c(cran.meas, tooth.counts, post.cran.meas, post.cran.counts), pttl, sex),
+  smryTable(adult, c(cran.meas, tooth.counts, post.cran.meas, post.cran.counts), pttl) |> 
+    mutate(sex = "All") |> 
+    select(pttl, sex, everything())
+) |> 
+  filter(!is.na(sex)) |> 
+  mutate(sex = factor(sex, levels = c("F", "M", "All"))) |> 
+  arrange(pttl, sex) |> 
+  mutate(pop = paste(pttl, sex, n, sep = "\\\n")) |> 
+  select(-pttl, -sex, -n) |> 
+  pivot_longer(-pop, names_to = "metric") |> 
+  pivot_wider(names_from = "pop", values_from = "value") |> 
+  pander(split.tables = Inf,keep.line.breaks = TRUE)
+```

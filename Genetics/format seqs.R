@@ -3,8 +3,8 @@ library(ape)
 library(strataG)
 library(tidyverse)
 
-scoe.seqs <- read.fasta("scoesequ.fas") %>% 
-  as.list() %>% 
+scoe.seqs <- read.fasta("scoesequ.fas") |> 
+  as.list() |> 
   as.character()
 names(scoe.seqs) <- gsub(" ", "", names(scoe.seqs))
 names(scoe.seqs) <- gsub("-", "_", names(scoe.seqs))
@@ -15,8 +15,8 @@ genbank.df <- readxl::read_xlsx(
 )
 
 genbank.seqs <- sapply(split(genbank.df, genbank.df$Locus), function(x) {
-  read.GenBank(x$AccessionNumber) %>% 
-    as.list() %>% 
+  read.GenBank(x$AccessionNumber) |> 
+    as.list() |> 
     as.character()
 }, simplify = FALSE)
 
