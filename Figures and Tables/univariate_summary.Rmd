@@ -1,0 +1,102 @@
+---
+title: "Univariate summaries"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = FALSE,
+  fig.align = "left",
+  warning = FALSE,
+  prompt = FALSE,
+  comment = ''
+)
+
+rm(list = ls())
+library(tidyverse)
+library(pander)
+load('../Data/morph.rdata')
+load('../Results/morph_univariate_permutation_tests.rdata')
+```
+
+```{r}
+pttl.sexx.freq <- table(adult$pttl, adult$sexx)
+pttl.sexx.freq
+chisq.test(pttl.sexx.freq, simulate.p.value = TRUE)
+```
+
+```{r}
+by.sex |> 
+  filter(measure %in% cran.meas) |> 
+  mutate(
+    median.diff = paste0(round(median.diff, 2), ifelse(BH <= 0.05, '*', '')),
+    pop = factor(pop, levels = c(pttl.levels, 'all')),
+    measure = toupper(measure)
+  ) |> 
+  select(pop, measure, median.diff) |> 
+  pivot_wider(
+    id_cols = 'measure', 
+    names_from = 'pop', 
+    values_from = 'median.diff',
+    values_fill = ''
+  ) |> 
+  pander()
+```
+
+```{r}
+by.pop |> 
+  filter(measure %in% cran.meas & sexx == 'all') |> 
+  group_by(pop.1, pop.2) |> 
+  summarize(
+    pct.sig = round(100 * mean(BH <= 0.05), 1),
+    median.diff = median(median.diff),
+    measures = paste(toupper(measure[BH <= 0.05]), collapse = ', '),
+    .groups = 'drop'
+  ) |> 
+  pander()
+```
+
+```{r, fig.width = 6, fig.height = 8}
+p1 <- adult |> 
+  filter(!is.na(sexx)) |> 
+  ggplot(aes(cbln, rsw3, fill = sexx)) +
+  stat_ellipse(aes(color = sexx), level = 0.95, show.legend = FALSE, linewidth = 1) +
+  geom_point(color = 'white', alpha = 0.85, shape = 21, size = 3) +
+  scale_fill_manual(values = sexx.colors) +
+  scale_color_manual(values = sexx.colors) +
+  theme_minimal() +
+  theme(
+    axis.line.x = element_line(),
+    axis.line.y = element_line(),
+    axis.title = element_blank(),
+    legend.title = element_blank(),
+    legend.position = 'top',
+    legend.justification = c(1, 1)
+  )
+
+p2 <- adult |> 
+  filter(pttl %in% names(pttl.colors)) |> 
+  ggplot(aes(cbln, rsw3, fill = pttl)) +
+  stat_ellipse(aes(color = pttl), level = 0.95, show.legend = FALSE, linewidth = 1) +
+  geom_point(color = 'white', alpha = 0.85, shape = 21, size = 3) +
+  scale_fill_manual(values = pttl.colors) +
+  scale_color_manual(values = pttl.colors) +
+  theme_minimal() +
+  theme(
+    axis.line.x = element_line(),
+    axis.line.y = element_line(),
+    axis.title = element_blank(),
+    legend.title = element_blank(),
+    legend.position = 'top',
+    legend.justification = c(1, 1)
+  )
+
+gridExtra::grid.arrange(
+  p1, 
+  p2, 
+  nrow = 2, 
+  bottom = 'Condylobasal length (cm)', 
+  left = 'Rostrum width at 3/4 length (cm)'
+)
+```
+

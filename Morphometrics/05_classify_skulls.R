@@ -5,14 +5,14 @@ load("../Results/morph_missing_data.rdata")
 
 rf.sex <- sapply(sex.imdo, function(x) {
   df <- x$opt.mat
-  df$sex <- factor(adult[rownames(df), "sex"])
+  df$sexx <- factor(adult[rownames(df), "sexx"])
   rf <- rfPermute(
-    sex ~ .,   
+    sexx ~ .,   
     data = df,
-    ntree = 50000,
+    ntree = 150000,
     proximity = TRUE,
-    sampsize = balancedSampsize(df$sex),
-    nrep = 1,
+    sampsize = balancedSampsize(df$sexx),
+    nrep = 1000,
     num.cores = 8
   )
   list(df = df, rf = rf)
@@ -24,43 +24,43 @@ rf.pop <- sapply(pop.imdo, function(x) {
   rf <- rfPermute(
     pttl ~ .,   
     data = df,
-    ntree = 50000,
+    ntree = 400000,
     proximity = TRUE,
     sampsize = balancedSampsize(df$pttl),
-    nrep = 1,
+    nrep = 1000,
     num.cores = 8
   )
   list(df = df, rf = rf)
 }, simplify = FALSE)
 
-# rf.pacific <- sapply(pacific.imdo, function(x) {
-#   df <- x$opt.mat
-#   df$pttl <- factor(adult[rownames(df), "pttl"])
-#   rf <- rfPermute(
-#     pttl ~ .,   
-#     data = df,
-#     ntree = 50000,
-#     proximity = TRUE,
-#     sampsize = balancedSampsize(df$pttl),
-#     nrep = 1,
-#     num.cores = 8
-#   )
-#   list(df = df, rf = rf)
-# }, simplify = FALSE)
-# 
-# rf.atlantic <- sapply(atlantic.imdo, function(x) {
-#   df <- x$opt.mat
-#   df$pttl <- factor(adult[rownames(df), "pttl"])
-#   rf <- rfPermute(
-#     pttl ~ .,   
-#     data = df,
-#     ntree = 50000,
-#     proximity = TRUE,
-#     sampsize = balancedSampsize(df$pttl),
-#     nrep = 1,
-#     num.cores = 8
-#   )
-#   list(df = df, rf = rf)
-# }, simplify = FALSE)
+rf.pacific <- sapply(pacific.imdo, function(x) {
+  df <- x$opt.mat
+  df$pttl <- factor(adult[rownames(df), "pttl"])
+  rf <- rfPermute(
+    pttl ~ .,
+    data = df,
+    ntree = 10000,
+    proximity = TRUE,
+    sampsize = balancedSampsize(df$pttl),
+    nrep = 1000,
+    num.cores = 8
+  )
+  list(df = df, rf = rf)
+}, simplify = FALSE)
 
-save.image("../Results/morph_random_forest.rdata")
+rf.atlantic <- sapply(atlantic.imdo, function(x) {
+  df <- x$opt.mat
+  df$pttl <- factor(adult[rownames(df), "pttl"])
+  rf <- rfPermute(
+    pttl ~ .,
+    data = df,
+    ntree = 5000,
+    proximity = TRUE,
+    sampsize = balancedSampsize(df$pttl),
+    nrep = 1000,
+    num.cores = 8
+  )
+  list(df = df, rf = rf)
+}, simplify = FALSE)
+
+save(rf.sex, rf.pop, rf.pacific, rf.atlantic, file = "../Results/morph_random_forest.rdata")

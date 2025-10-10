@@ -1,11 +1,13 @@
 rm(list = ls())
 library(swfscMisc)
-source("01_load_data.R")
+load('../Data/morph.rdata')
 
 adult <- adult |> 
   filter(pttl %in% c("WATL", "EATL", "MEDI", "WPAC", "EPAC")) |> 
-  mutate(sex = factor(sex)) |> 
-  droplevels()
+  mutate(sexx = factor(sexx)) |> 
+  droplevels() |> 
+  as.data.frame()
+rownames(adult) <- adult$spec
 
 measurementGroups <- function(df, vars) {
   mat <- apply(df[, vars], 2, function(x) as.numeric(!is.na(x)))
@@ -99,21 +101,21 @@ imdoFunc <- function(df, vars, split.var, group.var) {
   )
 }
 
-sex.imdo <- imdoFunc(adult, cran.vars, "pttl", "sex")
-pop.imdo <- imdoFunc(adult, cran.vars, "sex", "pttl")
+sex.imdo <- imdoFunc(adult, cran.vars, "pttl", "sexx")
+pop.imdo <- imdoFunc(adult, cran.vars, "sexx", "pttl")
 
 pacific.imdo <- imdoFunc(
   adult |> 
     filter(pttl %in% c("EPAC", "WPAC")) |> 
     droplevels(),
-  cran.vars, "sex", "pttl"
+  cran.vars, "sexx", "pttl"
 )
 
 atlantic.imdo <- imdoFunc(
   adult |> 
     filter(pttl %in% c("WATL", "EATL", "MEDI")) |> 
     droplevels(),
-  cran.vars, "sex", "pttl"
+  cran.vars, "sexx", "pttl"
 )
 
 save.image("../Results/morph_missing_data.rdata")

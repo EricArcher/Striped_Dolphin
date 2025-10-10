@@ -1,0 +1,61 @@
+---
+title: "Tables"
+output: word_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = FALSE,
+  fig.align = "left",
+  warning = FALSE,
+  prompt = FALSE,
+  comment = ''
+)
+
+rm(list = ls())
+library(tidyverse)
+library(pander)
+source('../Morphometrics/01_load_data.R')
+source('../Morphometrics/00_misc_funcs.R')
+```
+
+```{r}
+adult |> 
+  group_by(pttl) |> 
+  summarize(
+    Total = n(),
+    F = sum(sex == "F", na.rm = TRUE), 
+    M = sum(sex == "M", na.rm = TRUE),
+    U = sum(is.na(sex)),
+    .groups = "drop"
+  ) |>  
+  rename(Population = 'pttl') |> 
+  select(Population, M, F, U, Total) |> 
+  pander(
+    split.tables = Inf, 
+    keep.line.breaks = TRUE,
+    caption = 'Table 1. Number of adult specimens measured by population and sex.'
+  )
+```
+
+```{r}
+bind_rows(
+  smryTable(adult, c(cran.meas, tooth.counts, post.cran.meas, post.cran.counts), pttl, sex),
+  smryTable(adult, c(cran.meas, tooth.counts, post.cran.meas, post.cran.counts), pttl) |> 
+    mutate(sex = "All") |> 
+    select(pttl, sex, everything())
+) |> 
+  filter(!is.na(sex)) |> 
+  mutate(sex = factor(sex, levels = c("F", "M", "All"))) |> 
+  arrange(pttl, sex) |> 
+  mutate(pop = paste(pttl, sex, paste0('(', n, ')'), sep = "\\\n")) |> 
+  select(-pttl, -sex, -n) |> 
+  pivot_longer(-pop, names_to = "metric") |> 
+  pivot_wider(names_from = "pop", values_from = "value") |> 
+  mutate(metric = toupper(metric)) |> 
+  pander(
+    split.tables = Inf,
+    keep.line.breaks = TRUE,
+    caption = 'Table SM1. Summary of adult measurements and meristics by population and sex. For each measurement, the top row is the number of samples measured, the middle row is the mean (standard deviation), and the bottom row is median (minimum - maximum). Values in parentheses in top row of table are the total number of adult specimens for that population and sex.'
+  )
+```

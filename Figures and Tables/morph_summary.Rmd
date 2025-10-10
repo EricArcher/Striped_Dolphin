@@ -18,47 +18,9 @@ knitr::opts_chunk$set(
 rm(list = ls())
 library(tidyverse)
 library(pander)
-source("load_data.R")
+source('../Morphometrics/01_load_data.R')
+source('../Morphometrics/00_misc_funcs.R')
 ```
-
-```{r}
-smryTable <- function(df, morphs, ..., digits = 0) {
-  library(tidyverse)
-  group_vars <- enquos(...)
-  
-  total.n <- df |>
-    group_by(!!!group_vars) |>
-    summarize(n = n(), .groups = "drop") |>
-    ungroup()
-  
-  smry <- df |>
-    select(!!!group_vars, all_of(morphs)) |>
-    pivot_longer(all_of(morphs), names_to = "variable", values_to = "value") |>
-    group_by(!!!group_vars, variable) |>
-    summarize(
-      n.x = sum(!is.na(value)),
-      mean.x = round(mean(value, na.rm = TRUE), digits),
-      sd.x = round(sd(value, na.rm = TRUE), digits),
-      median.x = round(median(value, na.rm = TRUE), digits),
-      min.x = round(min(value, na.rm = TRUE), digits),
-      max.x = round(max(value, na.rm = TRUE), digits),
-      .groups = "drop"
-    ) |>
-    mutate(
-      smry = paste0(
-        n.x, "\\\n",
-        mean.x, " (", sd.x, ")\\\n",
-        median.x, " (", min.x, " - ", max.x, ")"
-      )
-    ) |>
-    select(!!!group_vars, variable, smry) |>
-    spread(variable, smry) |>
-    select(!!!group_vars, all_of(morphs))
-  
-  left_join(total.n, smry, by = sapply(group_vars, rlang::as_name))
-}
-```
-
 
 ## Number of specimens measured
 
@@ -110,6 +72,7 @@ adult |>
       pivot_wider(names_from = "pttl", values_from = "num.skulls"),
     by = "metric"
   ) |> 
+  mutate(metric = toupper(metric)) |> 
   pander(split.tables = Inf, keep.line.breaks = TRUE)
 ```
 
@@ -128,5 +91,6 @@ bind_rows(
   select(-pttl, -sex, -n) |> 
   pivot_longer(-pop, names_to = "metric") |> 
   pivot_wider(names_from = "pop", values_from = "value") |> 
+  mutate(metric = toupper(metric)) |> 
   pander(split.tables = Inf,keep.line.breaks = TRUE)
 ```
